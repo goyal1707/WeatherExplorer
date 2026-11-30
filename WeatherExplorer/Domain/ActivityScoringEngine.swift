@@ -7,12 +7,8 @@
 
 import Foundation
 
-/// Weather data -> activity scores. PURE logic: koi UI, koi network, koi state nahi.
-/// Har score 0...10. Saare thresholds judgment calls hain, README mein documented.
 struct ActivityScoringEngine {
 
-    /// Bina wave data ke "Excellent surfing" bolna jhooth hoga, isliye estimate ka max yahi.
-    private let surfingEstimateCap = 7.0
     /// Isse upar ki jagah ko inland maante hain (Forecast API mein coast ka flag nahi hota).
     private let coastalMaxElevation = 30.0   // meters
 
@@ -40,66 +36,94 @@ struct ActivityScoringEngine {
         return raw.map { (min(max($0, 0), 10) * 10).rounded() / 10 }   // 0...10, 1 decimal
     }
 
-    // MARK: - Per-activity rules
+    // MARK: - Per-activity rules (points system: base se shuru, bonus/penalty lagao)
 
-    /// SKIING: barf nahi to skiing nahi. snowBase GATE hai (multiply hota hai).
+    /// SKIING: pehle 2 gates (barf hai? thand hai?), phir points.
     private func skiing(_ d: DailyForecast) -> Double {
-        let snowBase: Double
-        if let depth = d.snowDepthMax {
-            snowBase = ramp(depth, bad: 0.1, good: 0.6)        // 10cm = 0, 60cm+ = full
-        } else {
-            snowBase = ramp(d.snowfallSum, bad: 0, good: 15)   // fallback: depth data nahi mila
+        let snowOnGroundCm = (d.snowDepthMax ?? 0) * 100   // API meters mein deti hai
+        let freshSnowCm = d.snowfallSum                    // API cm mein deti hai
+
+        // Gate 1: barf nahi to skiing nahi.
+        guard snowOnGroundCm >= 5 || freshSnowCm >= 2 else { return 0 }
+        // Gate 2: 10°C se garam to barf pighalti hai.
+        guard d.tempMax < 10 else { return 0 }
+
+        // Base: zameen par kitni barf hai.
+        // (Thresholds chhote hain kyunki model ki depth village point ki hoti hai, resort ke upar se kam.)
+        var score: Double
+        switch snowOnGroundCm {
+        case 30...:   score = 7
+        case 15..<30: score = 5
+        case 5..<15:  score = 3
+        default:      score = 2      // zameen par kam barf, sirf taaza snowfall
         }
-        // 2°C tak ideal, 10°C par barf pighalti hai. -25°C se neeche bhi khatarnaak thand.
-        let temp = min(ramp(d.tempMax, bad: 10, good: 2),
-                       ramp(d.tempMin, bad: -25, good: -12))
-        let wind = ramp(d.windSpeedMax, bad: 60, good: 25)     // 60+ km/h = lifts band
-        let fresh = ramp(d.snowfallSum, bad: 0, good: 10)      // 10cm+ taaza snow = bonus
-        return 10 * snowBase * temp * (0.6 + 0.2 * wind + 0.2 * fresh)
+
+        // Bonus: taaza barf aur thand (powder achha rehta hai).
+        if freshSnowCm >= 10 { score += 2 } else if freshSnowCm >= 2 { score += 1 }
+        if d.tempMax <= 2 { score += 1 }
+
+        // Penalty: tez hawa mein lifts band hote hain.
+        if d.windSpeedMax > 50 { score -= 4 } else if d.windSpeedMax > 30 { score -= 2 }
+
+        return score
     }
 
     /// SURFING (ESTIMATE): wave height nahi hai, isliye wind ko proxy maante hain.
-    /// Inland ya elevation unknown -> nil (N/A).
+    /// Inland ya elevation unknown -> nil (N/A). Max 7 isliye ki bina wave data ke "excellent" nahi bol sakte.
     private func surfing(_ d: DailyForecast, elevation: Double?) -> Double? {
         guard let elevation, elevation <= coastalMaxElevation else { return nil }
-        // Trapezoid: <8 km/h flat (0), 20-35 ideal, 60+ blown out (0).
-        let swell = min(ramp(d.windSpeedMax, bad: 8, good: 20),
-                        ramp(d.windSpeedMax, bad: 60, good: 35))
-        let temp = ramp(d.tempMax, bad: 12, good: 22)
-        let dry = ramp(d.precipitationSum, bad: 15, good: 2)
+        if d.condition == .thunderstorm { return 0 }     // bijli + samundar = khatarnaak
+
+        // Base: wind speed (km/h) se waves ka andaza.
+        var score: Double
+        switch d.windSpeedMax {
+        case ..<8:    score = 0      // flat, waves nahi
+        case 8..<15:  score = 3
+        case 15..<20: score = 5
+        case 20...35: score = 7      // ideal
+        case 35..<50: score = 4      // choppy
+        default:      score = 1      // blown out
+        }
+
+        // Penalty: bahut barish, ya thandi hawa.
+        if d.precipitationSum > 10 { score -= 1 }
+        if d.tempMax < 15 { score -= 1 }
+
         // TODO: wind direction (offshore vs onshore) nahi dekh rahe, sirf speed.
-        let quality = swell * (0.5 + 0.5 * temp) * (0.8 + 0.2 * dry) * conditionFactor(d.condition)
-        return surfingEstimateCap * quality
+        return score
     }
 
-    /// OUTDOOR SIGHTSEEING: comfortable temp + dry + calm.
+    /// OUTDOOR SIGHTSEEING: 10 se shuru, jo cheez kharab hai uske points kaato.
     private func outdoor(_ d: DailyForecast) -> Double {
-        let temp = min(ramp(d.tempMax, bad: 0, good: 15), ramp(d.tempMax, bad: 38, good: 25))
-        let dry = 0.5 * ramp(d.precipitationProbability, bad: 100, good: 0)
-                + 0.5 * ramp(d.precipitationSum, bad: 10, good: 0)
-        let wind = ramp(d.windSpeedMax, bad: 60, good: 25)
-        return 10 * (0.35 * temp + 0.40 * dry + 0.25 * wind) * conditionFactor(d.condition)
+        var score = 10.0
+
+        // Temperature: 15-30°C comfortable.
+        if d.tempMax < 5 || d.tempMax > 38 { score -= 4 }
+        else if d.tempMax < 15 || d.tempMax > 30 { score -= 2 }
+
+        // Barish (mm), na ho to probability dekho.
+        if d.precipitationSum > 10 { score -= 4 }
+        else if d.precipitationSum > 2 { score -= 2 }
+        else if d.precipitationProbability > 50 { score -= 1 }
+
+        // Hawa.
+        if d.windSpeedMax > 50 { score -= 3 } else if d.windSpeedMax > 30 { score -= 1 }
+
+        // Mausam ki kism.
+        switch d.condition {
+        case .thunderstorm: score -= 5
+        case .rain:         score -= 3
+        case .snow, .fog:   score -= 2
+        case .drizzle:      score -= 1
+        default:            break
+        }
+
+        return score
     }
 
-    /// INDOOR SIGHTSEEING: baseline 6, outdoor kharab ho to 10 tak.
+    /// INDOOR SIGHTSEEING: outdoor 10 ho to indoor 6, outdoor 0 ho to indoor 10.
     private func indoor(_ d: DailyForecast) -> Double {
         6 + 0.4 * (10 - outdoor(d))
-    }
-
-    // MARK: - Helpers
-
-    /// `bad` par 0, `good` par 1, beech mein linear, bahar clamp. bad > good ho to bhi chalta hai.
-    private func ramp(_ x: Double, bad: Double, good: Double) -> Double {
-        min(max((x - bad) / (good - bad), 0), 1)
-    }
-
-    private func conditionFactor(_ c: WeatherCondition) -> Double {
-        switch c {
-        case .thunderstorm: return 0.2
-        case .snow:         return 0.6
-        case .fog:          return 0.7
-        default:            return 1
-        }
     }
 
     // MARK: - 7-day aggregation
