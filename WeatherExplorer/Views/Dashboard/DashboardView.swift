@@ -7,17 +7,20 @@
 
 import SwiftUI
 
-/// Poori screen. Decide karti hai kya dikhana hai: search results / loading / error / weather.
 struct DashboardView: View {
     @State private var viewModel = DashboardViewModel()
-    /// Din: pehle jaisa blue (koi change nahi). Raat: dark navy.
-    /// is_day API se aata hai aur us CITY ke local time ke hisaab se hota hai, phone ke time se nahi.
+
+    // MARK: - Background
+
+    /// `isDay` comes from the API and reflects the selected city's local time, not the device's.
     private var backgroundColors: [Color] {
-        let isDay = viewModel.current?.isDay ?? true    // data aane tak (spinner) din wala blue
+        let isDay = viewModel.current?.isDay ?? true    // Default to the day palette until data loads
         return isDay
             ? [Color.blue.opacity(0.85), Color.cyan.opacity(0.35)]
             : [Color(red: 0.04, green: 0.07, blue: 0.20), Color(red: 0.15, green: 0.20, blue: 0.40)]
     }
+
+    // MARK: - Body
 
     var body: some View {
         ZStack {
@@ -44,13 +47,15 @@ struct DashboardView: View {
                 .padding()
             }
         }
-        // Screen khulte hi default city ka weather
+        // Load the default city's weather on first appearance
         .task { await viewModel.loadWeather() }
-        // searchText badla -> purana task cancel, naya shuru (yehi debounce ka trick hai)
+        // Debounce: when searchText changes, SwiftUI cancels the previous task and starts a new one
         .task(id: viewModel.searchText) { await viewModel.updateSearchResults() }
     }
 
-    /// Error / loading / real data me se ek.
+    // MARK: - Weather Content
+
+    /// Exactly one of: error banner, weather data, or loading indicator.
     @ViewBuilder
     private var weatherContent: some View {
         if let message = viewModel.errorMessage {

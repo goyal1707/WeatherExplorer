@@ -7,12 +7,10 @@
 
 import Foundation
 
-import Foundation
-
-/// Ek city ka poora weather: abhi ka + 7 din.
+/// App-level result of one forecast request: current conditions plus the daily forecast.
+/// `elevation` is optional and is used as a fallback when the selected city has no elevation from geocoding.
 struct WeatherForecast {
     let current: CurrentWeather
     let daily: [DailyForecast]
-    /// meters. Forecast API khud batati hai, isliye skiing ke liye city.elevation na ho tab bhi kaam chalega.
     let elevation: Double?
 }

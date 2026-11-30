@@ -7,7 +7,6 @@
 
 import SwiftUI
 
-/// Error aane par message + Retry button.
 struct ErrorBannerView: View {
     let message: String
     let onRetry: () -> Void

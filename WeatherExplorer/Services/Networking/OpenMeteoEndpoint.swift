@@ -7,7 +7,6 @@
 
 import Foundation
 
-/// Saare URLs yahin banenge. Kahin aur hardcoded URL string nahi.
 enum OpenMeteoEndpoint {
 
     /// https://geocoding-api.open-meteo.com/v1/search?name=Manali&count=10&language=en&format=json

@@ -12,7 +12,8 @@ final class ActivityScoringEngineTests: XCTestCase {
 
     private let engine = ActivityScoringEngine()
 
-    /// Ek din banane ka shortcut. Defaults = mild, dry, calm, barf-rahit din.
+    /// Test helper for building a day. Defaults describe a mild, dry, calm, snow-free day,
+    /// so each test only overrides the values it cares about.
     private func makeDay(tempMax: Double = 22, tempMin: Double = 12,
                          condition: WeatherCondition = .clear,
                          rainProb: Double = 0, rainSum: Double = 0,
@@ -23,7 +24,7 @@ final class ActivityScoringEngineTests: XCTestCase {
                       snowfallSum: snow, windSpeedMax: wind, snowDepthMax: snowDepth)
     }
 
-    /// Perfect ski din: thanda, 80cm base, taaza snow, shaant hawa.
+    /// Ideal ski day: cold, 0.8 m base, fresh snow, calm wind.
     private var perfectSkiDay: DailyForecast {
         makeDay(tempMax: -3, tempMin: -10, snow: 10, wind: 10, snowDepth: 0.8)
     }
@@ -88,7 +89,7 @@ final class ActivityScoringEngineTests: XCTestCase {
 
     func test_ranking_putsNotApplicableLast_andSortsDescending() {
         let forecast = (0..<7).map { _ in makeDay() }
-        let ranked = engine.rankedScores(forecast: forecast, elevation: 500)   // inland
+        let ranked = engine.rankedScores(forecast: forecast, elevation: 500)   // Inland, so surfing is N/A
 
         XCTAssertEqual(ranked.last?.activity, .surfing)
         XCTAssertNil(ranked.last?.score)
@@ -97,7 +98,7 @@ final class ActivityScoringEngineTests: XCTestCase {
     }
 
     func test_sevenDayScore_isAverageOfDays() {
-        // 3 garam din (0) + 4 perfect ski din (10) -> average ~5.7
+        // 3 warm days (score 0) + 4 perfect ski days (score 10) -> average of about 5.7
         let warm = makeDay(tempMax: 17, tempMin: 5, snowDepth: 1.0)
         let forecast = [warm, warm, warm] + Array(repeating: perfectSkiDay, count: 4)
         let ski = engine.rankedScores(forecast: forecast, elevation: 2000)
@@ -114,7 +115,7 @@ final class ActivityScoringEngineTests: XCTestCase {
         XCTAssertEqual(text(9.0), "9 / 10")
         XCTAssertEqual(text(0), "0 / 10")
         XCTAssertEqual(text(9.2), "9.2 / 10")
-        XCTAssertEqual(text(8.96), "9 / 10")     // round hokar whole ban gaya
+        XCTAssertEqual(text(8.96), "9 / 10")     // Rounds to a whole number, so no decimal is shown
         XCTAssertEqual(text(nil), "N/A")
     }
 }

@@ -7,7 +7,6 @@
 
 import SwiftUI
 
-/// Color UI ki cheez hai, isliye Model mein nahi, Views mein rakha.
 extension ScoreLevel {
     var color: Color {
         switch self {

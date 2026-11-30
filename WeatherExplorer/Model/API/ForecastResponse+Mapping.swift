@@ -7,12 +7,13 @@
 
 import Foundation
 
-/// API ka raw shape (ForecastResponse) -> hamare domain models. Mapping sirf yahin.
+/// Maps the raw API shape (`ForecastResponse`) to the app's domain models.
+/// All DTO-to-model mapping lives here and nowhere else.
 extension WeatherForecast {
     init(from dto: ForecastResponse) throws {
         let d = dto.daily
 
-        // Saare arrays ki length barabar honi chahiye, warna data bharosemand nahi.
+        // All parallel arrays must have the same length, otherwise indexing by day is unreliable
         guard !d.time.isEmpty,
               d.weatherCode.count == d.time.count,
               d.temperatureMax.count == d.time.count,
@@ -20,24 +21,23 @@ extension WeatherForecast {
             throw APIError.invalidData
         }
 
-        // "2026-11-27" -> Date. Device ke timezone mein parse aur format dono honge,
-        // isliye "Mon/Tue" label hamesha sahi aayega.
+        // "2026-11-27" -> Date. Parsing and display both use the device time zone,
+        // so the weekday labels (Mon/Tue) always match the date string.
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd"
 
-        // Optional arrays ke liye safe reader. null ya missing -> 0.
-        // TODO: null ko 0 maanna ideal nahi (scoring mein "data nahi hai" alag cheez hai). Step 4 mein sochenge.
+        // Safe reader for optional arrays: null or missing -> 0.
         func value(_ array: [Double?], _ index: Int) -> Double {
             array.indices.contains(index) ? (array[index] ?? 0) : 0
         }
         
-        // Hourly snow_depth -> har din ka MAX.
-         // "2026-11-27T13:00" ke pehle 10 characters = "2026-11-27", jo daily ki date se match karte hain.
+        // Reduce hourly snow depth to a per-day maximum.
+        // The first 10 characters of "2026-11-27T13:00" ("2026-11-27") match the daily date strings.
          var snowDepthByDay: [String: Double] = [:]
         if let hourly = dto.hourly {
             for (time, depth) in zip(hourly.time, hourly.snowDepth) {
-                guard let depth else { continue }   // null hour skip
+                guard let depth else { continue }   // Skip null hours
                 let day = String(time.prefix(10))
                 snowDepthByDay[day] = max(snowDepthByDay[day] ?? 0, depth)
             }
@@ -63,10 +63,10 @@ extension WeatherForecast {
         self.current = CurrentWeather(
              temperature: c.temperature,
              feelsLike: c.apparentTemperature,
-             high: days[0].tempMax,      // aaj ka max/min = daily ka index 0
+             high: days[0].tempMax,      // Today's high/low come from the first daily entry
              low: days[0].tempMin,
              condition: WeatherCondition(wmoCode: c.weatherCode),
-             isDay: c.isDay == 1         // API: 1 = din, 0 = raat
+             isDay: c.isDay == 1         // API sends 1 for day, 0 for night
          )
         self.daily = days
         self.elevation = dto.elevation

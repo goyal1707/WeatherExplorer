@@ -7,8 +7,8 @@
 
 import Foundation
 
-/// Forecast API ka response.
-/// CodingKeys = JSON ke naam (temperature_2m) ko hamare saaf naam (temperature) se jodta hai.
+/// Raw response of the Open-Meteo forecast API.
+/// Each `CodingKeys` enum maps the API's JSON names (e.g. `temperature_2m`) to cleaner property names.
 struct ForecastResponse: Decodable {
     let latitude: Double
     let longitude: Double
@@ -17,10 +17,10 @@ struct ForecastResponse: Decodable {
     let daily: Daily
     let hourly: Hourly?
 
-    /// Hourly: 7 din x 24 = 168 values. Hum sirf snow_depth lete hain.
+    /// Hourly data: 7 days x 24 = 168 values. Only snow depth is requested.
     struct Hourly: Decodable {
-        let time: [String]          // "2026-11-27T13:00" (city ke local time mein)
-        let snowDepth: [Double?]    // METERS mein, null ho sakta hai
+        let time: [String]          // "2026-11-27T13:00", in the city's local time
+        let snowDepth: [Double?]    // In meters (not cm); can be null
 
         enum CodingKeys: String, CodingKey {
             case time
@@ -32,11 +32,11 @@ struct ForecastResponse: Decodable {
         let temperature: Double
         let apparentTemperature: Double
         let relativeHumidity: Double
-        let isDay: Int                 // 1 = din, 0 = raat
+        let isDay: Int                 // 1 = day, 0 = night
         let precipitation: Double
         let rain: Double
         let snowfall: Double
-        let weatherCode: Int           // WMO code (0 = clear, 71 = snow...)
+        let weatherCode: Int           // WMO code (0 = clear, 71 = snow, ...)
         let windSpeed: Double
 
         enum CodingKeys: String, CodingKey {
@@ -50,13 +50,14 @@ struct ForecastResponse: Decodable {
         }
     }
 
-    /// Daily mein har cheez ek ARRAY hai, 7 din = 7 values. Index 0 = aaj.
+    /// Daily data is column-oriented: every property is an array with one value per day.
+    /// Index 0 is today.
     struct Daily: Decodable {
         let time: [String]                          // "2026-11-27"
         let weatherCode: [Int]
         let temperatureMax: [Double]
         let temperatureMin: [Double]
-        // Neeche wale arrays mein API kabhi null bhej sakti hai, isliye [Double?]
+        // The API may return null for the arrays below, hence [Double?]
         let precipitationProbabilityMax: [Double?]
         let precipitationSum: [Double?]
         let snowfallSum: [Double?]

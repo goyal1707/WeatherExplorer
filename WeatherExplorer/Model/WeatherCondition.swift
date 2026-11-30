@@ -7,8 +7,6 @@
 
 import Foundation
 
-/// API ka WMO weather code (0, 61, 71...) hamare saaf enum mein.
-/// Poori app mein sirf ye enum chalega, "magic numbers" kahin nahi.
 enum WeatherCondition: Equatable {
     case clear, partlyCloudy, cloudy, fog, drizzle, rain, snow, thunderstorm, unknown
 
@@ -26,7 +24,6 @@ enum WeatherCondition: Equatable {
         }
     }
 
-    // TODO: raat mein "Clear" hi theek hai, par din mein mockup jaisa "Sunny" dikhane ke liye isDay chahiye.
     var title: String {
         switch self {
         case .clear: return "Clear"

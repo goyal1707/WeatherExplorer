@@ -8,26 +8,29 @@
 import Foundation
 import Observation
 
-/// Dashboard ki poori state + actions. View sirf isse padhti hai.
-/// @MainActor = ye class main thread par chalegi, isliye UI state safely badal sakte hain.
+/// Holds the dashboard's entire state and actions. Views only read from this class.
+/// `@MainActor` keeps all UI state mutations on the main thread.
 @MainActor
 @Observable
 final class DashboardViewModel {
 
-    // MARK: - State (View ye dekhti hai)
-    var city: City = .sample                 // Assumption: launch par default city Manali
-    var current: CurrentWeather?             // nil = abhi load nahi hua
+    // MARK: - State
+
+    var city: City = .sample                 // Assumption: Manali is the default city on launch
+    var current: CurrentWeather?             // nil until the first load completes
     var forecast: [DailyForecast] = []
     var errorMessage: String?
 
-    // TODO (Step 4): ActivityScoringEngine se real scores. Abhi dummy hain, isliye UI par galat dikh sakte hain.
+    // Until then these are placeholders and may not reflect actual conditions.
     var scores: [ActivityScore] = []
 
     var searchText = ""
     var searchResults: [City] = []
     var noResultsFound = false
 
-    // MARK: - Dependencies (protocol, taaki tests mein fake service de sakein)
+    // MARK: - Dependencies
+
+    // Injected as protocols so tests can supply fake services
     private let geocodingService: GeocodingServiceProtocol
     private let weatherService: WeatherServiceProtocol
     private let scoringEngine = ActivityScoringEngine()
@@ -40,7 +43,7 @@ final class DashboardViewModel {
 
     // MARK: - Actions
 
-    /// Current city ka weather laao.
+    /// Loads weather and recomputes activity scores for the current city.
     func loadWeather() async {
         errorMessage = nil
         do {
@@ -49,16 +52,17 @@ final class DashboardViewModel {
             forecast = result.daily
             scores = scoringEngine.rankedScores(
                 forecast: result.daily,
-                elevation: city.elevation ?? result.elevation    // geocoding nahi to forecast API wali
+                elevation: city.elevation ?? result.elevation    // Fall back to the forecast API's elevation if geocoding has none
             )
         } catch is CancellationError {
-            // View hat gayi ya task cancel hua. Error nahi hai.
+            // Task was cancelled (e.g. view disappeared). Not a user-facing error.
         } catch {
             errorMessage = error.localizedDescription
         }
     }
 
-    /// Search box ka text badalne par chalta hai (View ka .task(id:) isse debounce karta hai).
+    /// Runs whenever the search text changes. The view's `.task(id:)` cancels the previous run,
+    /// which is what makes the debounce below work.
     func updateSearchResults() async {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard query.count >= 2 else {
@@ -67,25 +71,25 @@ final class DashboardViewModel {
             return
         }
         do {
-            // Debounce: user 400ms ruke tabhi API call. Naya letter aaya to ye task cancel
-            // ho jata hai aur sleep CancellationError throw karta hai.
+            // Debounce: only call the API if the user pauses typing for 400 ms.
+            // A new keystroke cancels this task, and the sleep throws CancellationError.
             try await Task.sleep(for: .milliseconds(400))
             searchResults = try await geocodingService.searchCities(matching: query)
             noResultsFound = searchResults.isEmpty
         } catch is CancellationError {
-            // purani search cancel hui. Ignore.
+            // Superseded by a newer search. Ignore.
         } catch {
             errorMessage = error.localizedDescription
         }
     }
 
-    /// User ne list se city chuni.
+    /// Switches to the selected city and reloads its weather.
     func select(_ newCity: City) async {
         city = newCity
         searchText = ""
         searchResults = []
         noResultsFound = false
-        current = nil          // purani city ka data na dikhe
+        current = nil          // Clear stale data so the previous city's weather isn't shown while loading
         forecast = []
         scores = []
         await loadWeather()

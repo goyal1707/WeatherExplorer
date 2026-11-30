@@ -7,7 +7,6 @@
 
 import SwiftUI
 
-/// Poora "Activity Suitability" card (title + 4 rows).
 struct ActivitySuitabilityCard: View {
     let scores: [ActivityScore]
 
@@ -17,9 +16,6 @@ struct ActivitySuitabilityCard: View {
                 Label("Activity Suitability", systemImage: "chart.bar.fill")
                     .font(.title3.bold())
                 Spacer()
-                // TODO - need perfect analysis (3): "Next 7 Days" dropdown ka matlab?
-                // Options: (a) aaj ka din vs poora hafta, (b) din chun kar uska score,
-                // (c) 7 din ka average. Abhi static label hai. Assumption README mein likhenge.
                 Text("Next 7 days")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)

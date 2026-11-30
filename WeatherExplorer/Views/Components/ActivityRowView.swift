@@ -7,13 +7,11 @@
 
 import SwiftUI
 
-/// Card ke andar ek activity ki row: icon, naam, summary, progress bar, score badge.
 struct ActivityRowView: View {
     let item: ActivityScore
 
     var body: some View {
         HStack(spacing: 12) {
-            // TODO: SF Symbol ki jagah real photo (design match karne ke liye)
             Image(systemName: item.activity.symbolName)
                 .font(.title2)
                 .frame(width: 64, height: 64)
@@ -25,7 +23,7 @@ struct ActivityRowView: View {
                 progressBar
             }
 
-            // ActivityScore+Display.swift se: 7 -> "7 / 10", 9.2 -> "9.2 / 10", nil -> "N/A"
+            // Formatting lives in ActivityScore+ScoreText.swift (e.g. 7 -> "7 / 10", nil -> "N/A")
             Text(item.scoreText)
                 .font(.subheadline.bold())
                 .padding(.horizontal, 12)
@@ -40,6 +38,7 @@ struct ActivityRowView: View {
                 Capsule().fill(Color.gray.opacity(0.2))
                 Capsule()
                     .fill(item.level.color)
+                    // Score is out of 10; a nil score renders an empty bar
                     .frame(width: geo.size.width * CGFloat((item.score ?? 0) / 10))
             }
         }

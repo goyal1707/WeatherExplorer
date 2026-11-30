@@ -7,12 +7,12 @@
 
 import Foundation
 
-/// Network layer ke saare errors ek jagah. ViewModel isse user-friendly message banayega.
+/// All network-layer errors in one place.
 enum APIError: LocalizedError {
     case invalidURL
-    case badStatus(Int)        // 404, 500 etc.
-    case decoding(Error)       // JSON expected shape se match nahi hua
-    case network(Error)        // internet nahi hai, timeout etc.
+    case badStatus(Int)        // Non-2xx HTTP status, e.g. 404, 500
+    case decoding(Error)       // JSON did not match the expected shape
+    case network(Error)        // No connection, timeout, etc.
     case invalidData
 
     var errorDescription: String? {

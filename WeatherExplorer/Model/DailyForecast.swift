@@ -7,16 +7,17 @@
 
 import Foundation
 
-/// 7-day forecast ka ek din. Scoring engine (Step 4) ye saari values use karega.
+/// Forecast for a single day of the 7-day window.
+/// The scoring engine (Step 4) consumes all of these values.
 struct DailyForecast: Identifiable {
     let date: Date
-    let tempMax: Double                  // °C
-    let tempMin: Double                  // °C
+    let tempMax: Double
+    let tempMin: Double
     let condition: WeatherCondition
-    let precipitationProbability: Double // %
-    let precipitationSum: Double         // mm
-    let snowfallSum: Double              // cm
-    let windSpeedMax: Double             // km/h
+    let precipitationProbability: Double
+    let precipitationSum: Double
+    let snowfallSum: Double
+    let windSpeedMax: Double
     var snowDepthMax: Double? = nil
-    var id: Date { date }
+    var id: Date { date } 
 }

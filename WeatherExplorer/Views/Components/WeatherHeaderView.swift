@@ -7,7 +7,6 @@
 
 import SwiftUI
 
-/// City ka naam + bada temperature + condition + H/L.
 struct WeatherHeaderView: View {
     let city: City
     let current: CurrentWeather
@@ -19,7 +18,7 @@ struct WeatherHeaderView: View {
             Text(city.subtitle)
                 .font(.subheadline)
 
-            // .rounded() isliye ki 17.9 -> 18 ho, 17 nahi (Int() sirf kaat deta hai)
+            // Rounded before Int conversion: 17.9 shows as 18, not 17 (Int() truncates)
             Text("\(Int(current.temperature.rounded()))°C")
                 .font(.system(size: 80, weight: .semibold))
 

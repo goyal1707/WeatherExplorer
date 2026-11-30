@@ -7,7 +7,6 @@
 
 import SwiftUI
 
-/// Top wala search bar. Text ViewModel ke paas hai, ye sirf Binding se use badalta hai.
 struct SearchBarView: View {
     @Binding var text: String
 
@@ -15,7 +14,7 @@ struct SearchBarView: View {
         HStack(spacing: 12) {
             Image(systemName: "magnifyingglass")
             TextField("Search city or town...", text: $text)
-                .autocorrectionDisabled()
+                .autocorrectionDisabled()   // City names are proper nouns; autocorrect would alter them
                 .submitLabel(.search)
         }
         .padding(.horizontal, 16)

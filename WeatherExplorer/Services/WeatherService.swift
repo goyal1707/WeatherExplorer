@@ -23,7 +23,7 @@ struct WeatherService: WeatherServiceProtocol {
                                                    longitude: city.longitude) else {
             throw APIError.invalidURL
         }
-        let dto = try await client.get(ForecastResponse.self, from: url)  // raw API shape
-        return try WeatherForecast(from: dto)                             // -> domain model
+        let dto = try await client.get(ForecastResponse.self, from: url)
+        return try WeatherForecast(from: dto)
     }
 }

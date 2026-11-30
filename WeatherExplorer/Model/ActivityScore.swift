@@ -7,33 +7,34 @@
 
 import Foundation
 
-/// Score ka level. Isse UI ka color decide hota hai.
+/// Suitability band for a score. The UI maps each level to a color (see the ScoreLevel color extension).
 enum ScoreLevel {
-    case excellent   // 8+  -> green
-    case good        // 5-8 -> yellow
-    case poor        // <5  -> red
+    case excellent   // 8 or above
+    case good        // 5 up to (not including) 8
+    case poor        // below 5
     case notApplicable
 }
 
-/// Ek din ka score (0...10) kisi ek activity ke liye.
+/// Score (0...10) for a single day and a single activity.
 struct DayScore: Identifiable {
     let date: Date
     let score: Double
     var id: Date { date }
 }
 
-/// Ek activity ka final result: 7 din ka average + din-wise scores.
+/// Final result for one activity: the 7-day average plus the per-day scores.
 struct ActivityScore: Identifiable {
     let activity: ActivityType
-    /// 7-din ka average, 0...10. `nil` = is location par ye activity possible nahi / data nahi.
+    /// 7-day average, 0...10. `nil` means the activity is not possible at this location or data is unavailable.
     let score: Double?
-    /// Choti line: "Excellent conditions. Best day: Sat."
+    /// Short description, e.g. "Excellent conditions. Best day: Sat."
     let summary: String
-    /// Din-wise scores (abhi UI mein nahi dikhte, par future drill-down ke liye ready).
+    /// Per-day scores. Not shown in the UI yet; kept for a future drill-down.
     var dailyScores: [DayScore] = []
 
     var id: String { activity.id }
 
+    // Thresholds here must stay in sync with the ScoreLevel ranges above
     var level: ScoreLevel {
         guard let score else { return .notApplicable }
         switch score {

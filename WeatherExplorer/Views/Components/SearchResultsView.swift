@@ -7,7 +7,8 @@
 
 import SwiftUI
 
-/// Search karne par city ki list. Tap karne par `onSelect` chalega.
+import SwiftUI
+
 struct SearchResultsView: View {
     let cities: [City]
     let onSelect: (City) -> Void
@@ -25,7 +26,7 @@ struct SearchResultsView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, 12)
                     .padding(.horizontal, 16)
-                    .contentShape(Rectangle())   // poori row tappable
+                    .contentShape(Rectangle())   // Makes the entire row tappable, not just the text
                 }
                 .buttonStyle(.plain)
 
@@ -35,7 +36,8 @@ struct SearchResultsView: View {
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20))
     }
 
-    /// "Himachal Pradesh, India · 1950 m". Elevation se same naam wali cities alag dikhti hain.
+    /// Example: "Himachal Pradesh, India · 1950 m".
+    /// Elevation is included to distinguish cities that share the same name.
     private func detail(for city: City) -> String {
         guard let elevation = city.elevation else { return city.subtitle }
         return "\(city.subtitle) · \(Int(elevation)) m"

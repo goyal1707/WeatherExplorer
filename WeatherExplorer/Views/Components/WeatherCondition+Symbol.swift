@@ -7,7 +7,8 @@
 
 import SwiftUI
 
-/// Icon UI ki cheez hai, isliye Model mein nahi, yahan (ScoreLevel+Color jaisa).
+/// SF Symbol mapping lives in the View layer, not the Model, because icons are a UI concern
+/// (same approach as the ScoreLevel color extension).
 extension WeatherCondition {
     var symbolName: String {
         switch self {

@@ -8,11 +8,12 @@
 import Foundation
 
 extension ActivityScore {
-    /// Whole number ho to decimal nahi: 9 -> "9 / 10", 0 -> "0 / 10". Warna 9.2 -> "9.2 / 10".
-    /// nil -> "N/A". Alag extension mein hai taaki test ho sake.
+    /// Formatted score for display. Whole numbers drop the decimal: 9 -> "9 / 10", 0 -> "0 / 10".
+    /// Fractional values keep one decimal: 9.2 -> "9.2 / 10". A nil score returns "N/A".
+    /// Kept in a separate extension so it can be unit tested in isolation.
     var scoreText: String {
         guard let score else { return "N/A" }
-        let rounded = (score * 10).rounded() / 10     // pehle 1 decimal tak round
+        let rounded = (score * 10).rounded() / 10     // Round to 1 decimal first, so 9.96 becomes 10 and prints as "10", not "10.0"
         let number = rounded == rounded.rounded()
             ? String(Int(rounded))
             : String(format: "%.1f", rounded)

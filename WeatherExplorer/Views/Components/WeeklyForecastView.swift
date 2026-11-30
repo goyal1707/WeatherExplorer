@@ -7,7 +7,6 @@
 
 import SwiftUI
 
-/// Neeche wali 7-day strip.
 struct WeeklyForecastView: View {
     let days: [DailyForecast]
 
@@ -24,9 +23,11 @@ struct WeeklyForecastView: View {
                         Image(systemName: day.condition.symbolName)
                             .symbolRenderingMode(.multicolor)
                             .font(.title3)
+                        // Rounded before Int conversion so 24.6 shows as 25, not 24
                         Text("\(Int(day.tempMax.rounded()))°/\(Int(day.tempMin.rounded()))°")
                             .font(.caption2.bold())
                     }
+                    // Equal width per day so the 7 columns stay evenly spaced
                     .frame(maxWidth: .infinity)
                 }
             }
