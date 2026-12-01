@@ -49,7 +49,9 @@ final class ActivityScoringEngineTests: XCTestCase {
     func test_skiing_usesSnowfallFallback_whenDepthMissing() {
         let withSnowfall = makeDay(tempMax: -3, tempMin: -10, snow: 15, wind: 10, snowDepth: nil)
         let noSnowfall = makeDay(tempMax: -3, tempMin: -10, snow: 0, wind: 10, snowDepth: nil)
-        XCTAssertGreaterThanOrEqual(engine.dayScore(.skiing, day: withSnowfall, elevation: nil)!, 9)
+
+        // Base 2 (no depth data) + 2 (fresh snow >= 10 cm) + 1 (cold) = 5
+        XCTAssertEqual(engine.dayScore(.skiing, day: withSnowfall, elevation: nil), 5)
         XCTAssertEqual(engine.dayScore(.skiing, day: noSnowfall, elevation: nil), 0)
     }
 

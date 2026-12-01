@@ -9,13 +9,16 @@ import SwiftUI
 
 struct SearchBarView: View {
     @Binding var text: String
+    var isFocused: FocusState<Bool>.Binding
 
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: "magnifyingglass")
             TextField("Search city or town...", text: $text)
-                .autocorrectionDisabled()   // City names are proper nouns; autocorrect would alter them
+                .focused(isFocused)
+                .autocorrectionDisabled()
                 .submitLabel(.search)
+                .onSubmit { isFocused.wrappedValue = false }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)

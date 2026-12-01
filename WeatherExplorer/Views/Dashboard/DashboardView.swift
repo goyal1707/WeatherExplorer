@@ -9,31 +9,28 @@ import SwiftUI
 
 struct DashboardView: View {
     @State private var viewModel = DashboardViewModel()
+    @FocusState private var isSearchFocused: Bool
 
-    // MARK: - Background
-
-    /// `isDay` comes from the API and reflects the selected city's local time, not the device's.
     private var backgroundColors: [Color] {
-        let isDay = viewModel.current?.isDay ?? true    // Default to the day palette until data loads
+        let isDay = viewModel.current?.isDay ?? true
         return isDay
             ? [Color.blue.opacity(0.85), Color.cyan.opacity(0.35)]
             : [Color(red: 0.04, green: 0.07, blue: 0.20), Color(red: 0.15, green: 0.20, blue: 0.40)]
     }
 
-    // MARK: - Body
-
     var body: some View {
         ZStack {
             LinearGradient(colors: backgroundColors,
-                            startPoint: .top, endPoint: .bottom)
+                           startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
 
             ScrollView {
                 VStack(spacing: 20) {
-                    SearchBarView(text: $viewModel.searchText)
+                    SearchBarView(text: $viewModel.searchText, isFocused: $isSearchFocused)
 
                     if !viewModel.searchResults.isEmpty {
                         SearchResultsView(cities: viewModel.searchResults) { city in
+                            isSearchFocused = false
                             Task { await viewModel.select(city) }
                         }
                     } else if viewModel.noResultsFound {
@@ -46,16 +43,16 @@ struct DashboardView: View {
                 }
                 .padding()
             }
+            .scrollDismissesKeyboard(.interactively)
+            .onTapGesture { isSearchFocused = false }
         }
-        // Load the default city's weather on first appearance
         .task { await viewModel.loadWeather() }
-        // Debounce: when searchText changes, SwiftUI cancels the previous task and starts a new one
+        // A new search text cancels the previous task, which gives the debounce.
         .task(id: viewModel.searchText) { await viewModel.updateSearchResults() }
     }
 
     // MARK: - Weather Content
 
-    /// Exactly one of: error banner, weather data, or loading indicator.
     @ViewBuilder
     private var weatherContent: some View {
         if let message = viewModel.errorMessage {
